@@ -119,6 +119,8 @@ services:
       DB_URL: jdbc:mysql://order-db:3306/order_service_db
       DB_USER: app
       DB_PASSWORD: app_password
+      RECIPE_SERVICE_URL: http://recipe-service:8094
+      INVENTORY_SERVICE_URL: http://inventory-service:8091
     depends_on:
       order-db:
         condition: service_healthy

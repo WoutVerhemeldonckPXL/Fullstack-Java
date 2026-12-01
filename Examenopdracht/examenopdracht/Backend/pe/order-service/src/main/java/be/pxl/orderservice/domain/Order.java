@@ -9,6 +9,7 @@ import java.util.UUID;
 
 
 @Entity
+@Table(name = "orders")
 @Getter
 @Setter
 @RequiredArgsConstructor
@@ -18,7 +19,7 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @OneToOne
+    @OneToOne(cascade = CascadeType.ALL, optional = false)
     private DeliverySlot deliverySlot;
 
     private int amoutOfPersons;

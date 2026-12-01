@@ -1,0 +1,9 @@
+{
+  "recipeName": "Seed pasta pesto",
+  "amountOfPersons": 4,
+  "deliverySlot": {
+    "deliveryDate": "2026-12-08",
+    "startTime": "18:00:00",
+    "endTime": "19:00:00"
+  }
+}

@@ -26,6 +26,24 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.NOT_FOUND, "Recipe not found", request);
     }
 
+    @ExceptionHandler(DeliverySlotFullException.class)
+    public ResponseEntity<ErrorResponse> handleDeliverySlotFull(
+            DeliverySlotFullException exception, HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(FeignException.Conflict.class)
+    public ResponseEntity<ErrorResponse> handleInventoryConflict(
+            FeignException.Conflict exception, HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, "Onvoldoende voorraad", request);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleBadRequest(
+            IllegalArgumentException exception, HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
+    }
+
     @ExceptionHandler(FeignException.class)
     public ResponseEntity<ErrorResponse> handleFeignException(
             FeignException exception,
