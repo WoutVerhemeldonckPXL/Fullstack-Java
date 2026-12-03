@@ -40,6 +40,7 @@
         <module>notification-service</module>
         <module>inventory-service</module>
         <module>recipe-service</module>
+        <module>eureka-server</module>
+        <module>gateway-server</module>
     </modules>
-
 </project>

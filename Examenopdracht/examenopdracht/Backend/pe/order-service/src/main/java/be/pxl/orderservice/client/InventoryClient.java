@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import be.pxl.orderservice.dto.requests.ReserveInventoryRequest;
 
-@FeignClient(name = "inventory-service", url = "${services.inventory.url}")
+@FeignClient(name = "inventory-service")
 public interface InventoryClient {
     @PostMapping("/api/inventory/{recipeName}/reserve")
     void reserve(@PathVariable String recipeName, @RequestBody ReserveInventoryRequest request);

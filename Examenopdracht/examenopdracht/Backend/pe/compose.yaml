@@ -1,4 +1,22 @@
 services:
+  eureka-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: eureka-server
+    ports:
+      - "8761:8761"
+
+  gateway-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: gateway-server
+    ports:
+      - "9000:9000"
+
   delivery-db:
     image: mysql:8.4
     environment:
@@ -26,9 +44,14 @@ services:
       DB_URL: jdbc:mysql://delivery-db:3306/delivery_service_db
       DB_USER: app
       DB_PASSWORD: app_password
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     depends_on:
+      eureka-server:
+        condition: service_started
       delivery-db:
         condition: service_healthy
+
+
 
   inventory-db:
     image: mysql:8.4
@@ -57,7 +80,10 @@ services:
       DB_URL: jdbc:mysql://inventory-db:3306/inventory_service_db
       DB_USER: app
       DB_PASSWORD: app_password
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     depends_on:
+      eureka-server:
+        condition: service_started
       inventory-db:
         condition: service_healthy
 
@@ -88,7 +114,10 @@ services:
       DB_URL: jdbc:mysql://notification-db:3306/notification_service_db
       DB_USER: app
       DB_PASSWORD: app_password
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     depends_on:
+      eureka-server:
+        condition: service_started
       notification-db:
         condition: service_healthy
 
@@ -121,7 +150,10 @@ services:
       DB_PASSWORD: app_password
       RECIPE_SERVICE_URL: http://recipe-service:8094
       INVENTORY_SERVICE_URL: http://inventory-service:8091
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     depends_on:
+      eureka-server:
+        condition: service_started
       order-db:
         condition: service_healthy
 
@@ -152,7 +184,10 @@ services:
       DB_URL: jdbc:mysql://recipe-db:3306/recipe_service_db
       DB_USER: app
       DB_PASSWORD: app_password
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     depends_on:
+      eureka-server:
+        condition: service_started
       recipe-db:
         condition: service_healthy
 
