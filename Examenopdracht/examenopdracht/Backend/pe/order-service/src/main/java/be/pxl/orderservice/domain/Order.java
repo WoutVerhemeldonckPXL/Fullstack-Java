@@ -26,4 +26,6 @@ public class Order {
 
     private UUID recipeId;
 
+    private Status status;
+
 }

@@ -17,6 +17,7 @@ public class RecipeController {
         this.recipeService = recipeService;
     }
 
+    @CrossOrigin(origins = "http://localhost:4200")
     @GetMapping("/this-week")
     public List<RecipeResponse> getRecipesFromThisWeek() {
         return recipeService.getFromThisWeek();

@@ -4,6 +4,7 @@ import be.pxl.orderservice.client.InventoryClient;
 import be.pxl.orderservice.client.RecipeClient;
 import be.pxl.orderservice.domain.DeliverySlot;
 import be.pxl.orderservice.domain.Order;
+import be.pxl.orderservice.domain.Status;
 import be.pxl.orderservice.dto.requests.CreateOrderRequest;
 import be.pxl.orderservice.dto.requests.ReserveInventoryRequest;
 import be.pxl.orderservice.dto.responses.RecipeResponse;
@@ -40,6 +41,7 @@ public class OrderService {
         order.setRecipeId(recipe.id());
         order.setAmoutOfPersons(request.amountOfPersons());
         order.setDeliverySlot(slot);
+        order.setStatus(Status.PLACED);
         return orderRepository.save(order);
     }
 
