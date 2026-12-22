@@ -1,9 +1,7 @@
 package be.pxl.inventoryservice.service;
 
 import be.pxl.inventoryservice.domain.InventoryItem;
-import be.pxl.inventoryservice.dto.InventoryResponse;
-import be.pxl.inventoryservice.dto.ReserveInventoryRequest;
-import be.pxl.inventoryservice.dto.UpdateInventoryRequest;
+import be.pxl.inventoryservice.dto.*;
 import be.pxl.inventoryservice.exceptions.InsufficientInventoryException;
 import be.pxl.inventoryservice.exceptions.InventoryNotFoundException;
 import be.pxl.inventoryservice.repository.InventoryRepository;
@@ -49,6 +47,26 @@ public class InventoryService {
         }
         item.setAvailablePortions(item.getAvailablePortions() - request.amount());
         inventoryRepository.save(item);
+    }
+
+    public List<InventoryStatusResponse> checkEmptyInventoryItems () {
+        return inventoryRepository.findAll()
+                .stream()
+                .filter(i -> i.getAvailablePortions() > 0)
+                .map(inventoryItem -> new InventoryStatusResponse(
+                        inventoryItem.getRecipeName(),
+                        inventoryItem.getAvailablePortions()))
+                .toList();
+    }
+
+    @Transactional
+    public void addItems (AddItemsRequest request){
+        for (AddItem addItem : request.items()){
+            InventoryItem item = inventoryRepository.findByRecipeName(addItem.name())
+                    .orElseThrow(() -> new InventoryNotFoundException("Dit item bestaat niet in onze inventory"));
+            item.setAvailablePortions(addItem.amount());
+            inventoryRepository.save(item);
+        }
     }
 
     private InventoryResponse toResponse(InventoryItem item) {
