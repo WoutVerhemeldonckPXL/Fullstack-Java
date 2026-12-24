@@ -4,6 +4,7 @@ import be.pxl.inventoryservice.domain.InventoryItem;
 import be.pxl.inventoryservice.dto.*;
 import be.pxl.inventoryservice.exceptions.InsufficientInventoryException;
 import be.pxl.inventoryservice.exceptions.InventoryNotFoundException;
+import be.pxl.inventoryservice.events.OrderCancelledEvent;
 import be.pxl.inventoryservice.repository.InventoryRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -65,6 +66,17 @@ public class InventoryService {
             InventoryItem item = inventoryRepository.findByRecipeName(addItem.name())
                     .orElseThrow(() -> new InventoryNotFoundException("Dit item bestaat niet in onze inventory"));
             item.setAvailablePortions(addItem.amount());
+            inventoryRepository.save(item);
+        }
+    }
+
+    @Transactional
+    public void addItems(OrderCancelledEvent event) {
+        for (String recipeName : event.recipeNames()) {
+            InventoryItem item = inventoryRepository.findByRecipeName(recipeName)
+                    .orElseThrow(() -> new InventoryNotFoundException(
+                            "Dit item bestaat niet in onze inventory: " + recipeName));
+            item.setAvailablePortions(item.getAvailablePortions() + event.amountOfPersons());
             inventoryRepository.save(item);
         }
     }

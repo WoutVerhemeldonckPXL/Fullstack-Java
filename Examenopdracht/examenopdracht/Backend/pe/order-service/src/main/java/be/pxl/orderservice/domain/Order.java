@@ -27,9 +27,9 @@ public class Order {
     private int amoutOfPersons;
 
     @ElementCollection
-    @CollectionTable(name = "order_recipes", joinColumns = @JoinColumn(name = "order_id"))
-    @Column(name = "recipe_id", nullable = false)
-    private List<UUID> recipeIds = new ArrayList<>();
+    @CollectionTable(name = "order_recipe_names", joinColumns = @JoinColumn(name = "order_id"))
+    @Column(name = "recipe_name", nullable = false)
+    private List<String> recipeNames = new ArrayList<>();
 
     private Status status;
 

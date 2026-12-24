@@ -7,13 +7,19 @@ import be.pxl.orderservice.domain.Order;
 import be.pxl.orderservice.domain.Status;
 import be.pxl.orderservice.dto.requests.CreateOrderRequest;
 import be.pxl.orderservice.dto.requests.ReserveInventoryRequest;
-import be.pxl.orderservice.dto.responses.RecipeResponse;
 import be.pxl.orderservice.dto.responses.AvailableDeliverySlotResponse;
 import be.pxl.orderservice.dto.responses.StatusResposne;
+import be.pxl.orderservice.events.OrderCancelledEvent;
+import be.pxl.orderservice.events.OrderPlacedEvent;
+import be.pxl.orderservice.events.OrderDeliveredEvent;
 import be.pxl.orderservice.exceptions.DeliverySlotFullException;
 import be.pxl.orderservice.exceptions.OrderNotFoundException;
+import be.pxl.orderservice.messaging.RabbitConfig;
 import be.pxl.orderservice.repository.OrderRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +35,8 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final RecipeClient recipeClient;
     private final InventoryClient inventoryClient;
+    private final RabbitTemplate rabbitTemplate;
+    private final ObjectMapper objectMapper;
 
     @Value("${order.delivery-slot.max-orders:10}")
     private int maxOrdersPerSlot;
@@ -42,20 +50,43 @@ public class OrderService {
             throw new DeliverySlotFullException("Dit delivery slot is vol");
         }
 
-        List<UUID> recipeIds = new ArrayList<>();
+        List<String> recipeNames = new ArrayList<>();
         for (String recipeName : request.recipeNames()) {
-            RecipeResponse recipe = recipeClient.getRecipe(recipeName);
+            recipeClient.getRecipe(recipeName);
             inventoryClient.reserve(recipeName,
                     new ReserveInventoryRequest(recipeName, request.amountOfPersons()));
-            recipeIds.add(recipe.id());
+            recipeNames.add(recipeName);
         }
 
         Order order = new Order();
-        order.setRecipeIds(recipeIds);
+        order.setRecipeNames(recipeNames);
         order.setAmoutOfPersons(request.amountOfPersons());
         order.setDeliverySlot(slot);
         order.setStatus(Status.PLACED);
-        return orderRepository.save(order);
+
+        Order orderSaved = orderRepository.save(order);
+        DeliverySlot savedSlot = orderSaved.getDeliverySlot();
+
+        OrderPlacedEvent event = new OrderPlacedEvent(
+                orderSaved.getId(),
+                savedSlot.getDeliveryDate(),
+                savedSlot.getStartTime(),
+                savedSlot.getEndTime()
+        );
+
+        try {
+            String json = objectMapper.writeValueAsString(event);
+
+            rabbitTemplate.convertAndSend(
+                    RabbitConfig.EXCHANGE,
+                    RabbitConfig.ORDER_PLACED_KEY,
+                    json
+            );
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Order event kon niet worden aangemaakt", e);
+        }
+
+        return orderSaved;
     }
 
     public List<AvailableDeliverySlotResponse> getAvailableDeliverySlots() {
@@ -88,4 +119,35 @@ public class OrderService {
         return new StatusResposne(order.getStatus());
     }
 
+    public void changeOrderStatus(OrderDeliveredEvent event) {
+        Order order = orderRepository.findById(event.orderID())
+                .orElseThrow(() -> new OrderNotFoundException("Deze bestelling bestaat niet."));
+
+        order.setStatus(event.status());
+        orderRepository.save(order);
+    }
+
+    public void cancelOrder(UUID orderId){
+        Order order = orderRepository.findById(orderId).orElseThrow(() -> new OrderNotFoundException("Deze bestelling kan niet gevonden worden"));
+
+        if (order.getStatus() != Status.DELIVERED && order.getStatus() != Status.CANCELLED && order.getStatus() != Status.IN_DELIVERY){
+            order.setStatus(Status.CANCELLED);
+            orderRepository.save(order);
+
+            OrderCancelledEvent event = new OrderCancelledEvent(order.getId(), order.getRecipeNames(), order.getAmoutOfPersons());
+
+            try {
+                String json = objectMapper.writeValueAsString(event);
+
+                rabbitTemplate.convertAndSend(
+                        RabbitConfig.EXCHANGE,
+                        RabbitConfig.ORDER_CANCELLED_KEY,
+                        json
+                );
+            }
+            catch (JsonProcessingException e){
+                throw new IllegalStateException("Order Cancelled event kon niet aangemaakt worden", e);
+            }
+        }
+    }
 }

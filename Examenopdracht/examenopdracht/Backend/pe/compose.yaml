@@ -81,11 +81,14 @@ services:
       DB_USER: app
       DB_PASSWORD: app_password
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      RABBITMQ_HOST: rabbitmq
     depends_on:
       eureka-server:
         condition: service_started
       inventory-db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_started
 
   notification-db:
     image: mysql:8.4
@@ -151,11 +154,14 @@ services:
       RECIPE_SERVICE_URL: http://recipe-service:8094
       INVENTORY_SERVICE_URL: http://inventory-service:8091
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      RABBITMQ_HOST: rabbitmq
     depends_on:
       eureka-server:
         condition: service_started
       order-db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_started
 
   recipe-db:
     image: mysql:8.4
@@ -190,6 +196,15 @@ services:
         condition: service_started
       recipe-db:
         condition: service_healthy
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: app
+      RABBITMQ_DEFAULT_PASS: app_password
 
 volumes:
   delivery-db-data:
