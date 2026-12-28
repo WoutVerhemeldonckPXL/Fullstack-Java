@@ -16,6 +16,9 @@ services:
         SERVICE: gateway-server
     ports:
       - "9000:9000"
+    depends_on:
+      eureka-server:
+        condition: service_started
 
   delivery-db:
     image: mysql:8.4
